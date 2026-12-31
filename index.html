@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="quran-api" content="http://127.0.0.1:8085" />
+    <title>مِرقاة | الباحث القرآني</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="./" class="brand" aria-label="مِرقاة، الرئيسية"
+        ><span class="emblem" aria-hidden="true">۞</span
+        ><span>مِرقاة<small lang="en">QURANSEARCH</small></span></a
+      ><button id="account" class="quiet">تسجيل الدخول</button>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="arch" aria-hidden="true"></div>
+        <div class="intro">
+          <span class="kicker">الباحث القرآني</span>
+          <h1>ابحث في القرآن <em>وتفسيره</em></h1>
+        </div>
+        <form id="search" role="search">
+          <span class="glass" aria-hidden="true"></span
+          ><input
+            id="q"
+            type="search"
+            dir="auto"
+            maxlength="500"
+            aria-label="ابحث عن آية أو موضوع"
+            placeholder="ابحث عن آية أو موضوع"
+            required
+          /><kbd>⌘ K</kbd><button>بحث</button>
+        </form>
+      </section>
+      <section id="examples">
+        <h2>جرّب البحث</h2>
+        <div class="examples"></div>
+      </section>
+      <section id="output" aria-label="نتائج البحث" hidden>
+        <div id="status" role="status"></div>
+        <div id="list"></div>
+      </section>
+    </main>
+    <footer><span>مِرقاة</span> <span>البحث في القرآن والتفسير</span></footer>
+    <dialog id="reader" aria-labelledby="reference">
+      <button class="quiet close">إغلاق ×</button>
+      <h2 id="reference"></h2>
+      <div id="passage"></div>
+      <div class="actions">
+        <button id="copy"></button><button id="share">مشاركة الرابط</button>
+      </div>
+      <section id="notes"></section>
+    </dialog>
+    <dialog id="auth" aria-labelledby="authTitle">
+      <button class="quiet close">إغلاق ×</button>
+      <h2 id="authTitle"></h2>
+      <form id="credentials">
+        <label
+          >البريد الإلكتروني<input
+            name="email"
+            type="email"
+            dir="ltr"
+            autocomplete="username"
+            required /></label
+        ><label
+          >كلمة المرور<input
+            name="password"
+            type="password"
+            dir="ltr"
+            required /></label
+        ><button id="submitAuth"></button>
+      </form>
+      <p id="authError" role="status"></p>
+      <button id="switch" class="quiet"></button>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>
