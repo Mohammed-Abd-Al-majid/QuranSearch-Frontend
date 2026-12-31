@@ -11,9 +11,12 @@
   <body>
     <header>
       <a href="./" class="brand" aria-label="مِرقاة، الرئيسية"
-        ><span class="emblem" aria-hidden="true">۞</span
-        ><span>مِرقاة<small lang="en">QURANSEARCH</small></span></a
-      ><button id="account" class="quiet">تسجيل الدخول</button>
+        ><span class="book-seal" aria-hidden="true"><i></i><i></i></span
+        ><span class="wordmark"
+          >مِرقاة<small lang="en">QURANSEARCH</small></span
+        ></a
+      >
+      <button id="openLibrary" class="quiet">مكتبتي</button>
     </header>
     <main>
       <section class="hero">
@@ -50,31 +53,19 @@
       <h2 id="reference"></h2>
       <div id="passage"></div>
       <div class="actions">
-        <button id="copy"></button><button id="share">مشاركة الرابط</button>
+        <button id="save">حفظ</button><button id="copy"></button
+        ><button id="share">مشاركة الرابط</button>
       </div>
       <section id="notes"></section>
     </dialog>
-    <dialog id="auth" aria-labelledby="authTitle">
+    <dialog id="library" aria-labelledby="libraryTitle">
       <button class="quiet close">إغلاق ×</button>
-      <h2 id="authTitle"></h2>
-      <form id="credentials">
-        <label
-          >البريد الإلكتروني<input
-            name="email"
-            type="email"
-            dir="ltr"
-            autocomplete="username"
-            required /></label
-        ><label
-          >كلمة المرور<input
-            name="password"
-            type="password"
-            dir="ltr"
-            required /></label
-        ><button id="submitAuth"></button>
-      </form>
-      <p id="authError" role="status"></p>
-      <button id="switch" class="quiet"></button>
+      <h2 id="libraryTitle">مكتبتي</h2>
+      <p>محفوظات هذا المتصفح</p>
+      <h3>الفواصل المحفوظة</h3>
+      <div id="bookmarks"></div>
+      <h3>عمليات البحث الأخيرة</h3>
+      <div id="recent"></div>
     </dialog>
     <div id="toast" role="status"></div>
   </body>

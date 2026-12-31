@@ -34,14 +34,12 @@ const button = (label, action) => {
   n.onclick = action;
   return n;
 };
-let token = sessionStorage.getItem("quran.token"),
-  query = "",
+let query = "",
   rows = [],
   loaded = null,
   controller,
   selected,
-  timer,
-  register = false;
+  timer;
 const mobile = matchMedia("(max-width:760px)");
 function inform(msg) {
   const host = $("reader").open ? $("reader") : document.body;
@@ -50,74 +48,88 @@ function inform(msg) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("toast").textContent = ""), 2600);
 }
-function authMode() {
-  const action = register ? "إنشاء حساب" : "تسجيل الدخول";
-  $("authTitle").textContent = action;
-  $("submitAuth").textContent = action;
-  $("switch").textContent = register ? "لديّ حساب" : "إنشاء حساب جديد";
-  $("credentials").password.autocomplete = register
-    ? "new-password"
-    : "current-password";
-  $("credentials").password.minLength = register ? 8 : 1;
-}
-function openAuth() {
-  authMode();
-  $("authError").textContent = "";
-  if (!$("auth").open) $("auth").showModal();
-}
-function account() {
-  $("account").textContent = token ? "تسجيل الخروج" : "تسجيل الدخول";
-}
-$("switch").onclick = () => {
-  register = !register;
-  authMode();
-  $("authError").textContent = "";
-};
-$("auth").querySelector(".close").onclick = () => $("auth").close();
-$("account").onclick = () => {
-  if (!token) return openAuth();
-  sessionStorage.removeItem("quran.token");
-  token = null;
-  loaded = null;
-  account();
-  go("");
-};
-$("credentials").onsubmit = async (e) => {
-  e.preventDefault();
-  $("submitAuth").disabled = true;
-  $("authError").textContent = "";
+const storageKey = "quransearch.library.v1";
+function readLibrary() {
   try {
-    const response = await fetch(
-      api + "/api/auth/" + (register ? "register" : "login"),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(e.target))),
-      },
-    );
-    if (!response.ok)
-      throw Error(
-        response.status === 409
-          ? "هذا البريد مسجّل بالفعل"
-          : response.status === 401
-            ? "تحقق من البريد وكلمة المرور"
-            : "تعذّر إتمام الطلب",
-      );
-    const data = await response.json();
-    if (!data.accessToken) throw Error("تعذّر تسجيل الدخول");
-    token = data.accessToken;
-    sessionStorage.setItem("quran.token", token);
-    account();
-    e.target.reset();
-    $("auth").close();
-    route();
-  } catch (err) {
-    $("authError").textContent =
-      err instanceof TypeError ? "تعذّر الاتصال بالخادم" : err.message;
-  } finally {
-    $("submitAuth").disabled = false;
+    const data = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(data?.recent) && Array.isArray(data?.bookmarks))
+      return data;
+  } catch {}
+  return { recent: [], bookmarks: [] };
+}
+function persist(data) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    return true;
+  } catch {
+    inform("تعذّر الحفظ في هذا المتصفح");
+    return false;
   }
+}
+function saveLabel() {
+  const saved = readLibrary().bookmarks.some((b) => b.id === uid(selected));
+  $("save").textContent = saved ? "إزالة الفاصل" : "حفظ فاصل";
+  $("save").setAttribute("aria-pressed", String(saved));
+}
+$("save").onclick = () => {
+  const data = readLibrary(),
+    id = uid(selected);
+  if (data.bookmarks.some((b) => b.id === id))
+    data.bookmarks = data.bookmarks.filter((b) => b.id !== id);
+  else
+    data.bookmarks.unshift({
+      id,
+      q: query,
+      label: title(selected),
+      excerpt: selected.text.slice(0, 120),
+    });
+  if (persist(data)) saveLabel();
 };
+function libraryList(node, items, empty, kind) {
+  node.replaceChildren();
+  if (!items.length) node.append(el("p", empty));
+  for (const item of items) {
+    const line = el("div", null, "saved-row");
+    const open = button(item.label, () => {
+      $("library").close();
+      go(item.q);
+      if (item.id) go(item.q, item.id);
+    });
+    if (item.excerpt) open.append(el("small", item.excerpt));
+    const remove = button("حذف", () => {
+      const data = readLibrary();
+      data[kind] = data[kind].filter((x) =>
+        kind === "recent" ? x !== item.q : x.id !== item.id,
+      );
+      persist(data);
+      renderLibrary();
+      if (selected) saveLabel();
+    });
+    remove.setAttribute("aria-label", "حذف " + item.label);
+    line.append(open, remove);
+    node.append(line);
+  }
+}
+function renderLibrary() {
+  const data = readLibrary();
+  libraryList(
+    $("recent"),
+    data.recent.map((q) => ({ label: q, q })),
+    "لا توجد عمليات بحث سابقة.",
+    "recent",
+  );
+  libraryList(
+    $("bookmarks"),
+    data.bookmarks,
+    "احفظ فاصلًا من شاشة القراءة.",
+    "bookmarks",
+  );
+}
+$("openLibrary").onclick = () => {
+  renderLibrary();
+  $("library").showModal();
+};
+$("library").querySelector(".close").onclick = () => $("library").close();
 function go(q, id) {
   history.replaceState({ ...history.state, y: scrollY }, "");
   const url = new URL(location.href);
@@ -152,6 +164,7 @@ function related(r) {
 }
 function showReader(r) {
   selected = r;
+  saveLabel();
   const verse = r.source === "quran";
   const linked = related(r);
   $("reference").textContent = title(r);
@@ -222,7 +235,7 @@ async function route(prompt = false) {
   document.body.classList.toggle("compact", !!q);
   $("examples").hidden = !!q;
   $("output").hidden = !q;
-  if (q && loaded === q && token) {
+  if (q && loaded === q) {
     display();
     if (old && !selected)
       [...$("list").children]
@@ -239,33 +252,21 @@ async function route(prompt = false) {
   hideReader();
   $("list").replaceChildren();
   if (!q) return;
-  if (!token) {
-    $("status").replaceChildren(
-      "سجّل الدخول لعرض نتائج بحثك.",
-      button("تسجيل الدخول", openAuth),
-    );
-    if (prompt) openAuth();
-    return;
-  }
   $("status").textContent = "جارٍ البحث…";
   try {
     const res = await fetch(api + "/api/search?" + new URLSearchParams({ q }), {
-      headers: { Authorization: "Bearer " + token },
       signal: req.signal,
     });
     if (req.signal.aborted) return;
-    if (res.status === 401) {
-      token = null;
-      sessionStorage.removeItem("quran.token");
-      account();
-      return route(true);
-    }
     if (!res.ok) throw Error();
     const data = await res.json();
     if (req.signal.aborted) return;
     if (!Array.isArray(data.results)) throw Error();
     rows = data.results;
     loaded = q;
+    const library = readLibrary();
+    library.recent = [q, ...library.recent.filter((x) => x !== q)].slice(0, 30);
+    persist(library);
     display();
     if (!selected) scrollTo(0, history.state?.y || 0);
   } catch {
@@ -320,14 +321,14 @@ $("share").onclick = async () => {
   await clipboard(location.href, "تم نسخ رابط المشاركة");
 };
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && selected && !$("auth").open) {
+  if (e.key === "Escape" && selected && !$("library").open) {
     e.preventDefault();
     closeReader();
   }
   if (
     (e.metaKey || e.ctrlKey) &&
     e.key.toLowerCase() === "k" &&
-    !$("auth").open
+    !$("library").open
   ) {
     e.preventDefault();
     if (selected) {
@@ -344,5 +345,5 @@ mobile.addEventListener("change", () => {
   }
 });
 history.scrollRestoration = "manual";
-account();
+
 route();

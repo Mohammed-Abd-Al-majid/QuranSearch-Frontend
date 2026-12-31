@@ -426,3 +426,95 @@ mark {
     transition: none !important;
   }
 }
+
+header {
+  padding-block: 17px;
+  align-items: center;
+}
+.brand {
+  gap: 12px;
+}
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font:
+    700 32px/1.65 "Noto Sans Arabic",
+    sans-serif;
+  color: #343f2c;
+}
+.brand small {
+  font:
+    600 9px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  margin: 0;
+}
+.book-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 60px;
+  border-radius: 26px 26px 7px 7px;
+  background: #3d5138;
+  box-shadow:
+    inset 0 0 0 3px #3d5138,
+    inset 0 0 0 4px #95a282;
+}
+.book-seal i {
+  width: 14px;
+  height: 21px;
+  border: 1.6px solid #f7f4dc;
+  border-radius: 5px 1px 1px 1px;
+  transform: skewY(-15deg);
+}
+.book-seal i + i {
+  transform: skewY(15deg);
+  border-radius: 1px 5px 1px 1px;
+}
+#openLibrary {
+  background: #eff0e6;
+  color: #35462e;
+  font-weight: 600;
+  padding-inline: 23px;
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 60% 0%, #f7f6ec, transparent 70%), #e9ecdf;
+  border-radius: 16px;
+}
+.hero:after {
+  border-radius: 10px;
+}
+.example {
+  border-radius: 10px;
+  box-shadow: 0 3px 10px #31382708;
+}
+.example:hover {
+  transform: translateY(-2px);
+}
+#library {
+  width: min(500px, 94vw);
+  max-height: 80dvh;
+}
+#library h3 {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 1.45rem;
+}
+.saved-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.saved-row button:first-child {
+  flex: 1;
+  text-align: start;
+  border-radius: 9px;
+}
+.saved-row small {
+  display: block;
+  color: #626954;
+}
