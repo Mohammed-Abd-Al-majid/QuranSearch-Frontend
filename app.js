@@ -40,9 +40,51 @@ let query = "",
   controller,
   selected,
   timer;
-const mobile = matchMedia("(max-width:760px)");
+const mobile = matchMedia("(max-width:900px)");
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "icons.svg#" + name);
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(use);
+  return svg;
+}
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((node) => node.replaceWith(icon(node.dataset.icon)));
+if (!/Mac|iPhone|iPad/.test(navigator.platform))
+  document.querySelector("kbd").textContent = "Ctrl K";
+
+function setAppearance(dark, size) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", Boolean(dark));
+  root.style.setProperty("--reading-size", size + "px");
+  $("theme").replaceChildren(icon(dark ? "sun" : "moon"));
+  $("theme").setAttribute(
+    "aria-label",
+    dark ? "الوضع النهاري" : "الوضع الليلي",
+  );
+  $("smaller").disabled = size <= 26;
+  $("larger").disabled = size >= 44;
+}
+function adjustAppearance(delta, toggle = false) {
+  const data = readLibrary();
+  if (toggle) data.dark = !data.dark;
+  data.size = Math.min(44, Math.max(26, (data.size || 32) + delta));
+  setAppearance(data.dark, data.size);
+  persist(data);
+}
+$("theme").onclick = () => adjustAppearance(0, true);
+$("larger").onclick = () => adjustAppearance(3);
+$("smaller").onclick = () => adjustAppearance(-3);
+$("toTop").onclick = () => {
+  window.scrollTo(0, 0);
+  $("q").focus({ preventScroll: true });
+};
+
 function inform(msg) {
-  const host = $("reader").open ? $("reader") : document.body;
+  const host = document.querySelector("dialog:modal") || document.body;
   host.append($("toast"));
   $("toast").textContent = msg;
   clearTimeout(timer);
@@ -68,7 +110,11 @@ function persist(data) {
 }
 function saveLabel() {
   const saved = readLibrary().bookmarks.some((b) => b.id === uid(selected));
-  $("save").textContent = saved ? "إزالة الفاصل" : "حفظ فاصل";
+  $("save").querySelector("span").textContent = saved ? "محفوظ" : "حفظ";
+  $("save").setAttribute(
+    "aria-label",
+    saved ? "إزالة من مكتبتي" : "حفظ في مكتبتي",
+  );
   $("save").setAttribute("aria-pressed", String(saved));
 }
 $("save").onclick = () => {
@@ -83,7 +129,14 @@ $("save").onclick = () => {
       label: title(selected),
       excerpt: selected.text.slice(0, 120),
     });
-  if (persist(data)) saveLabel();
+  if (persist(data)) {
+    saveLabel();
+    inform(
+      data.bookmarks.some((b) => b.id === id)
+        ? "تم الحفظ في مكتبتي"
+        : "تمت الإزالة من مكتبتي",
+    );
+  }
 };
 function libraryList(node, items, empty, kind) {
   node.replaceChildren();
@@ -92,9 +145,9 @@ function libraryList(node, items, empty, kind) {
     const line = el("div", null, "saved-row");
     const open = button(item.label, () => {
       $("library").close();
-      go(item.q);
-      if (item.id) go(item.q, item.id);
+      go(item.q, item.id);
     });
+    open.className = "";
     if (item.excerpt) open.append(el("small", item.excerpt));
     const remove = button("حذف", () => {
       const data = readLibrary();
@@ -103,8 +156,11 @@ function libraryList(node, items, empty, kind) {
       );
       persist(data);
       renderLibrary();
+      recentSearches();
       if (selected) saveLabel();
     });
+    remove.className = "round";
+    remove.replaceChildren(icon("trash-2"));
     remove.setAttribute("aria-label", "حذف " + item.label);
     line.append(open, remove);
     node.append(line);
@@ -121,23 +177,64 @@ function renderLibrary() {
   libraryList(
     $("bookmarks"),
     data.bookmarks,
-    "احفظ فاصلًا من شاشة القراءة.",
+    "اضغط على «حفظ» عند قراءة آية أو تفسير لتجده هنا.",
     "bookmarks",
   );
 }
-$("openLibrary").onclick = () => {
+
+function openLibrary(recent = false) {
   renderLibrary();
-  $("library").showModal();
-};
-$("library").querySelector(".close").onclick = () => $("library").close();
+  $("recent").hidden = !recent;
+  $("bookmarks").hidden = recent;
+  $("recentTab").setAttribute("aria-pressed", String(recent));
+  $("savedTab").setAttribute("aria-pressed", String(!recent));
+  if (!$("library").open) $("library").showModal();
+}
+$("openLibrary").onclick = $("savedTab").onclick = () => openLibrary();
+$("allHistory").onclick =
+  $("historyButton").onclick =
+  $("recentTab").onclick =
+    () => openLibrary(true);
+for (const modal of [$("library"), $("topics")]) {
+  modal.querySelector(".close").onclick = () => modal.close();
+  modal.onclick = (event) => {
+    if (event.target !== modal) return;
+    const rect = modal.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    )
+      modal.close();
+  };
+}
+function recentSearches() {
+  const { recent } = readLibrary();
+  $("continue").hidden = !recent.length;
+  $("recentHome").replaceChildren();
+  for (const text of recent.slice(0, 4)) {
+    const chip = button(text, () => go(text));
+    chip.prepend(icon("history"));
+    $("recentHome").append(chip);
+  }
+}
 function go(q, id) {
   history.replaceState({ ...history.state, y: scrollY }, "");
   const url = new URL(location.href);
   url.search = "";
   if (q) url.searchParams.set("q", q);
   if (id) url.searchParams.set("read", id);
-  history.pushState({ detail: !!id, y: id ? scrollY : 0 }, "", url);
-  if (!id) window.scrollTo(0, 0);
+  const sameList = q === query && !!id;
+  const state = { detail: !!id, y: sameList ? scrollY : 0 };
+  if (id && !sameList) {
+    const listUrl = new URL(url);
+    listUrl.searchParams.delete("read");
+    history.pushState({ y: 0 }, "", listUrl);
+  }
+  if (sameList && selected) history.replaceState({ ...history.state }, "", url);
+  else history.pushState(state, "", url);
+  if (!sameList) window.scrollTo(0, 0);
   route(true);
 }
 function closeReader() {
@@ -173,7 +270,7 @@ function showReader(r) {
     for (const v of linked) $("passage").append(el("p", v.text, "verse"));
   if (!verse) $("passage").append(el("h3", edition(r)));
   $("passage").append(el("div", r.text, verse ? "verse" : "excerpt"));
-  $("copy").textContent = verse ? "نسخ الآية" : "نسخ التفسير";
+  $("copy").setAttribute("aria-label", verse ? "نسخ الآية" : "نسخ التفسير");
   $("notes").replaceChildren();
   if (verse) {
     $("notes").append(el("h3", "التفسير"));
@@ -188,7 +285,7 @@ function showReader(r) {
     else $("reader").show();
   }
   $("reader").scrollTop = 0;
-  $("reader").querySelector("button").focus({ preventScroll: true });
+  $("reader").querySelector(".close").focus({ preventScroll: true });
 }
 function display() {
   const id = new URLSearchParams(location.search).get("read");
@@ -201,9 +298,14 @@ function display() {
     item.dataset.key = uid(r);
     item.setAttribute("aria-current", String(uid(r) === id));
     const isVerse = r.source === "quran";
-    item.append(
-      el("small", (isVerse ? "آية" : edition(r)) + "  /  " + title(r)),
-    );
+    const heading = el("div", null, "row");
+    const label = isVerse
+      ? title(r)
+      : [edition(r), keys(r).length ? title(r) : ""]
+          .filter(Boolean)
+          .join(" · ");
+    heading.append(el("small", label), icon("chevron-left"));
+    item.append(heading);
     const p = el("p", null, isVerse ? "verse" : "excerpt");
     const i = r.text.indexOf(query);
     if (i >= 0) {
@@ -215,13 +317,28 @@ function display() {
     } else p.textContent = r.text;
     item.append(p);
     const t = isVerse && related(r)[0];
-    if (t) item.append(el("small", edition(t)));
+    if (t)
+      item.append(
+        el(
+          "small",
+          edition(t) +
+            " · " +
+            t.text.slice(0, 95) +
+            (t.text.length > 95 ? "…" : ""),
+        ),
+      );
     item.onclick = () => go(query, uid(r));
     $("list").append(item);
   }
   const match = rows.find((r) => uid(r) === id);
-  if (match) showReader(match);
-  else {
+  if (match) {
+    showReader(match);
+    if (!mobile.matches) {
+      $("list")
+        .querySelector("[aria-current=true]")
+        .scrollIntoView({ block: "nearest" });
+    }
+  } else {
     hideReader();
     if (id) $("status").append(" · تعذّر العثور على النتيجة المشار إليها");
   }
@@ -230,10 +347,16 @@ async function route(prompt = false) {
   const params = new URLSearchParams(location.search),
     q = (params.get("q") || "").trim(),
     old = selected;
-  if (q !== query || prompt) $("q").value = q;
+  if (q !== query || (prompt && !params.has("read"))) $("q").value = q;
   query = q;
   document.body.classList.toggle("compact", !!q);
-  $("examples").hidden = !!q;
+  $("discover").hidden = !!q;
+  document.title = q ? q + " · مِرقاة" : "مِرقاة · البحث في القرآن وتفسيره";
+  if (q) $("home").removeAttribute("aria-current");
+  else {
+    $("home").setAttribute("aria-current", "page");
+    recentSearches();
+  }
   $("output").hidden = !q;
   if (q && loaded === q) {
     display();
@@ -251,7 +374,10 @@ async function route(prompt = false) {
   rows = [];
   hideReader();
   $("list").replaceChildren();
-  if (!q) return;
+  if (!q) {
+    scrollTo(0, history.state?.y || 0);
+    return;
+  }
   $("status").textContent = "جارٍ البحث…";
   try {
     const res = await fetch(api + "/api/search?" + new URLSearchParams({ q }), {
@@ -280,21 +406,54 @@ async function route(prompt = false) {
 $("search").onsubmit = (e) => {
   e.preventDefault();
   const q = $("q").value.trim();
+  if (q === loaded && !rows.length) loaded = null;
   if (q) go(q);
+  else $("q").focus();
 };
-for (const [i, text] of [
-  "إن مع العسر يسرا",
-  "الصبر عند الشدائد",
-  "بر الوالدين",
-].entries()) {
-  const b = el("button", null, "example");
-  b.append(
-    el("small", i ? "بحث بالموضوع" : "بحث بلفظ الآية"),
-    el("strong", text),
-    el("span", "←"),
+
+for (const example of document.querySelectorAll(".examples button")) {
+  example.onclick = () => go(example.textContent);
+}
+const themes = [
+  ["الهداية", 2, 0],
+  ["بر الوالدين", 1, 0],
+  ["الصبر", 0, 0],
+  ["التوكل", 2, 1],
+  ["السكينة", 1, 1],
+  ["الرزق", 0, 1],
+];
+for (const [text, x, y] of themes) {
+  const card = button(text, () => go(text));
+  card.className = "topic";
+  const art = el("span", null, "paint");
+  art.style.setProperty("--x", x * 50 + "%");
+  art.style.setProperty("--y", y * 100 + "%");
+  card.prepend(art);
+  $("cards").append(card);
+}
+for (const trigger of document.querySelectorAll("[data-topics]"))
+  trigger.onclick = () => $("topics").showModal();
+for (const name of [
+  ...themes.map(([text]) => text),
+  "الرحمة",
+  "الدعاء",
+  "الشكر",
+  "المغفرة",
+  "التوبة",
+  "العفو",
+  "العدل",
+  "الإحسان",
+  "الصدقة",
+  "طلب العلم",
+  "حسن الخلق",
+  "صلة الرحم",
+]) {
+  $("topicList").append(
+    button(name, () => {
+      $("topics").close();
+      go(name);
+    }),
   );
-  b.onclick = () => go(text);
-  document.querySelector(".examples").append(b);
 }
 async function clipboard(value, msg) {
   try {
@@ -321,15 +480,12 @@ $("share").onclick = async () => {
   await clipboard(location.href, "تم نسخ رابط المشاركة");
 };
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && selected && !$("library").open) {
+  if ($("library").open || $("topics").open) return;
+  if (e.key === "Escape" && selected) {
     e.preventDefault();
     closeReader();
   }
-  if (
-    (e.metaKey || e.ctrlKey) &&
-    e.key.toLowerCase() === "k" &&
-    !$("library").open
-  ) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     if (selected) {
       closeReader();
@@ -344,6 +500,8 @@ mobile.addEventListener("change", () => {
     showReader(selected);
   }
 });
+const preferences = readLibrary();
+setAppearance(preferences.dark, preferences.size || 32);
 history.scrollRestoration = "manual";
 
 route();

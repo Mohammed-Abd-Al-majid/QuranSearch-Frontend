@@ -2,70 +2,142 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="quran-api" content="http://127.0.0.1:8085" />
-    <title>مِرقاة | الباحث القرآني</title>
+    <title>مِرقاة · البحث في القرآن وتفسيره</title>
+    <link
+      rel="preload"
+      href="fonts/amiri.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
-    <header>
-      <a href="./" class="brand" aria-label="مِرقاة، الرئيسية"
-        ><span class="book-seal" aria-hidden="true"><i></i><i></i></span
-        ><span class="wordmark"
-          >مِرقاة<small lang="en">QURANSEARCH</small></span
-        ></a
-      >
-      <button id="openLibrary" class="quiet">مكتبتي</button>
+    <header class="mast">
+      <div class="wrap bar">
+        <a class="brand" href="./" aria-label="مِرقاة، الرئيسية">
+          <span class="seal" aria-hidden="true"><i></i><i></i></span>
+          <span>مِرقاة</span>
+        </a>
+        <nav aria-label="التنقل الرئيسي">
+          <a href="./" id="home">الرئيسية</a>
+          <button data-topics>الموضوعات</button>
+          <button id="historyButton">سجل البحث</button>
+        </nav>
+        <div class="tools">
+          <button class="library-button" id="openLibrary">
+            <i data-icon="bookmark"></i>مكتبتي
+          </button>
+          <button class="round" id="theme" aria-label="الوضع الليلي">
+            <i data-icon="moon"></i>
+          </button>
+        </div>
+      </div>
     </header>
     <main>
-      <section class="hero">
-        <div class="arch" aria-hidden="true"></div>
-        <div class="intro">
-          <span class="kicker">الباحث القرآني</span>
-          <h1>ابحث في القرآن <em>وتفسيره</em></h1>
+      <section class="hero" aria-label="البحث">
+        <div class="hero-content">
+          <div class="intro">
+            <div class="ornament" aria-hidden="true"><i></i></div>
+            <h1>ابحث في القرآن وتفسيره</h1>
+          </div>
+          <form id="search" role="search">
+            <i data-icon="search"></i>
+            <input
+              id="q"
+              dir="auto"
+              type="search"
+              maxlength="500"
+              autocomplete="off"
+              placeholder="ابحث عن آية أو موضوع"
+              aria-label="ابحث عن آية أو موضوع"
+              required
+            />
+            <kbd dir="ltr">⌘ K</kbd>
+            <button type="submit">بحث <i data-icon="arrow-left"></i></button>
+          </form>
+          <div class="examples" aria-label="أمثلة للبحث">
+            <button>إن مع العسر يسرا</button><button>الصبر عند الشدائد</button
+            ><button>بر الوالدين</button>
+          </div>
         </div>
-        <form id="search" role="search">
-          <span class="glass" aria-hidden="true"></span
-          ><input
-            id="q"
-            type="search"
-            dir="auto"
-            maxlength="500"
-            aria-label="ابحث عن آية أو موضوع"
-            placeholder="ابحث عن آية أو موضوع"
-            required
-          /><kbd>⌘ K</kbd><button>بحث</button>
-        </form>
       </section>
-      <section id="examples">
-        <h2>جرّب البحث</h2>
-        <div class="examples"></div>
-      </section>
-      <section id="output" aria-label="نتائج البحث" hidden>
+      <div class="wrap" id="discover">
+        <section>
+          <div class="row heading">
+            <h2>استكشف الموضوعات</h2>
+            <button class="more" data-topics>
+              عرض الكل <i data-icon="arrow-left"></i>
+            </button>
+          </div>
+          <div id="cards"></div>
+        </section>
+        <section id="continue" hidden>
+          <div class="row heading">
+            <h2>عمليات البحث الأخيرة</h2>
+            <button id="allHistory" class="more">
+              السجل <i data-icon="arrow-left"></i>
+            </button>
+          </div>
+          <div id="recentHome"></div>
+        </section>
+      </div>
+      <section class="wrap" id="output" aria-label="نتائج البحث" hidden>
         <div id="status" role="status"></div>
         <div id="list"></div>
       </section>
     </main>
-    <footer><span>مِرقاة</span> <span>البحث في القرآن والتفسير</span></footer>
+    <footer class="wrap row">
+      <span>مِرقاة للبحث في القرآن الكريم وتفسيره</span
+      ><button id="toTop">العودة للأعلى <i data-icon="arrow-up"></i></button>
+    </footer>
     <dialog id="reader" aria-labelledby="reference">
-      <button class="quiet close">إغلاق ×</button>
+      <div class="row reader-tools">
+        <button class="round close" aria-label="إغلاق">
+          <i data-icon="x"></i>
+        </button>
+        <div>
+          <button id="smaller" class="round" aria-label="تصغير الخط">
+            <i data-icon="minus"></i></button
+          ><button id="larger" class="round" aria-label="تكبير الخط">
+            <i data-icon="plus"></i>
+          </button>
+        </div>
+      </div>
       <h2 id="reference"></h2>
       <div id="passage"></div>
       <div class="actions">
-        <button id="save">حفظ</button><button id="copy"></button
-        ><button id="share">مشاركة الرابط</button>
+        <button id="save"><i data-icon="bookmark"></i><span>حفظ</span></button>
+        <button id="copy"><i data-icon="copy"></i>نسخ</button>
+        <button id="share"><i data-icon="share-2"></i>مشاركة</button>
       </div>
       <section id="notes"></section>
     </dialog>
     <dialog id="library" aria-labelledby="libraryTitle">
-      <button class="quiet close">إغلاق ×</button>
-      <h2 id="libraryTitle">مكتبتي</h2>
-      <p>محفوظات هذا المتصفح</p>
-      <h3>الفواصل المحفوظة</h3>
+      <div class="row">
+        <h2 id="libraryTitle">مكتبتي</h2>
+        <button class="round close" aria-label="إغلاق">
+          <i data-icon="x"></i>
+        </button>
+      </div>
+      <div class="tabs">
+        <button id="savedTab">المحفوظات</button
+        ><button id="recentTab">سجل البحث</button>
+      </div>
       <div id="bookmarks"></div>
-      <h3>عمليات البحث الأخيرة</h3>
       <div id="recent"></div>
+    </dialog>
+    <dialog id="topics" aria-labelledby="topicTitle">
+      <div class="row">
+        <h2 id="topicTitle">استكشف الموضوعات</h2>
+        <button class="round close" aria-label="إغلاق">
+          <i data-icon="x"></i>
+        </button>
+      </div>
+      <div id="topicList"></div>
     </dialog>
     <div id="toast" role="status"></div>
   </body>
