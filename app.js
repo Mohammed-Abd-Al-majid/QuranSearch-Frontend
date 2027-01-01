@@ -255,6 +255,8 @@ function hideReader() {
   selected = null;
 }
 function related(r) {
+  if (Array.isArray(r.tafsir)) return r.tafsir;
+  // Older API responses list the ayah and commentary as separate hits.
   return rows.filter(
     (x) => x.source !== r.source && keys(x).some((k) => keys(r).includes(k)),
   );
@@ -288,7 +290,14 @@ function showReader(r) {
   $("reader").querySelector(".close").focus({ preventScroll: true });
 }
 function display() {
-  const id = new URLSearchParams(location.search).get("read");
+  let id = new URLSearchParams(location.search).get("read");
+  // Resolve previously saved tafsir links to their matching verse.
+  if (id?.startsWith("tafsir/")) {
+    const verse = rows.find((row) =>
+      row.tafsir?.some((note) => "tafsir/" + note.id === id),
+    );
+    if (verse) id = uid(verse);
+  }
   $("status").textContent = rows.length
     ? number(rows.length) + " نتيجة في القرآن والتفسير"
     : "لم نجد نتائج. جرّب عبارة أقصر أو كلمات أخرى.";
